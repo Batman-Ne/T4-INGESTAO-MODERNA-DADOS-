@@ -6,7 +6,8 @@ com watermark persistida, idempotência, rastreabilidade completa, tabela de con
 de execuções e reconciliação de qualidade.
 
 > Diagrama e decisões detalhadas: [docs/ARQUITETURA.md](docs/ARQUITETURA.md) ·
-> Contribuições: [CONTRIBUICOES.md](CONTRIBUICOES.md) · Evidências: [docs/evidencias/](docs/evidencias/)
+> Contribuições: [CONTRIBUICOES.md](CONTRIBUICOES.md) · Evidências: [docs/evidencias/](docs/evidencias/) ·
+> Apresentação: [docs/apresentacao_ingestao_sample_mflix_bronze.pptx](docs/apresentacao_ingestao_sample_mflix_bronze.pptx)
 
 ---
 
