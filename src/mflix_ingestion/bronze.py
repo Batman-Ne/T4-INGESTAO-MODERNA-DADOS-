@@ -107,12 +107,24 @@ class BronzeLoader:
     def load(self, cc: CollectionConfig) -> None:
         """Processa todos os arquivos pendentes da coleção e encerra (availableNow)."""
         stream = self.build_stream(cc)
-        query = (stream.writeStream
-                 .queryName(f"bronze_{cc.database}_{cc.collection}")
-                 .option("checkpointLocation", self.cfg.checkpoint_path(cc))
-                 .foreachBatch(_make_merge_batch(cc.destino, self.cfg.bronze.get("table_properties")))
-                 .trigger(availableNow=True)
-                 .start())
+        name = f"bronze_{cc.database}_{cc.collection}"
+        writer = (stream.writeStream
+                  .queryName(name)
+                  .option("checkpointLocation", self.cfg.checkpoint_path(cc))
+                  .foreachBatch(_make_merge_batch(cc.destino, self.cfg.bronze.get("table_properties")))
+                  .trigger(availableNow=True))
+        try:
+            query = writer.start()
+        except Exception as exc:  # noqa: BLE001
+            # Notebooks Serverless: após restartPython o listener de progresso do
+            # notebook pode falhar ("Failed to reconnect streaming listener"). O erro
+            # ocorre no callback de início - a query pode já estar rodando.
+            if "streaming listener" not in str(exc).lower():
+                raise
+            query = next((q for q in self.spark.streams.active if q.name == name), None)
+            if query is None:
+                # já terminou ou não iniciou: reexecutar é seguro (checkpoint = exactly-once)
+                query = writer.start()
         query.awaitTermination()
         exc = query.exception()
         if exc is not None:

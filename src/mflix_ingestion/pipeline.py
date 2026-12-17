@@ -144,10 +144,14 @@ class IngestionPipeline:
                        if not self.control.is_logged(m["_ingestion_id"], cc.collection)]
             error = None
             try:
-                if _has_landing_files(self.cfg.landing_collection_path(cc)):
+                has_new_files = any(m.get("qtd_arquivos_landing") for m in pending)
+                if has_new_files and _has_landing_files(self.cfg.landing_collection_path(cc)):
                     loader.load(cc)
                 else:
-                    log.info("[bronze] %s: nenhum arquivo na landing (coleção vazia?)", cc.collection)
+                    # sem arquivo novo (ex.: incremental sem novidades, coleção vazia):
+                    # não abre stream - economiza recurso e evita custo de inicialização
+                    log.info("[bronze] %s: nenhum arquivo novo na landing; stream não iniciado",
+                             cc.collection)
             except Exception as exc:  # noqa: BLE001
                 error = truncate(f"[bronze] {type(exc).__name__}: {exc}")
                 log.error("[bronze] %s falhou: %s", cc.collection, exc)

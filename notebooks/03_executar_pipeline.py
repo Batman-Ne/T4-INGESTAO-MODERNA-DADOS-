@@ -15,11 +15,19 @@
 
 # COMMAND ----------
 
-# MAGIC %pip install -q "pymongo>=4.6,<5" pyyaml
+# Instala as dependências apenas se faltarem e SEM reiniciar o Python: no Serverless,
+# reiniciar o Python numa sessão que já rodou streams quebra o listener de streaming
+# ("Failed to reconnect streaming listener"). Assim, pode-se dar "Run all" várias vezes.
+import importlib.util
+import subprocess
+import sys
 
-# COMMAND ----------
-
-dbutils.library.restartPython()
+_deps = {"pymongo": "pymongo>=4.6,<5", "yaml": "pyyaml"}
+_faltando = [pkg for mod, pkg in _deps.items() if importlib.util.find_spec(mod) is None]
+if _faltando:
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *_faltando])
+    importlib.invalidate_caches()
+print("dependências OK", "(instaladas agora: %s)" % _faltando if _faltando else "")
 
 # COMMAND ----------
 
